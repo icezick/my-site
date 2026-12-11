@@ -305,6 +305,16 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.contact-v:hover,
+.contact-v:focus-visible {
+  color: var(--accent-acid);
+}
+
+.contact-v:focus-visible {
+  outline: 2px solid var(--accent-acid);
+  outline-offset: 4px;
+}
+
 .contact-hint {
   color: var(--ink-slate);
   font-size: var(--text-xs);
@@ -367,6 +377,26 @@ h2 {
   max-width: 52ch;
   color: var(--ink-slate);
   font-size: var(--text-base);
+}
+
+.project-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  color: var(--accent-acid);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.project-link:hover,
+.project-link:focus-visible {
+  color: var(--ink-white);
+}
+
+.project-link:focus-visible {
+  outline: 2px solid var(--accent-acid);
+  outline-offset: 2px;
 }
 
 .project-details {
