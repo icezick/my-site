@@ -9,19 +9,30 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Animations are enabled only when JavaScript runs; main.js is loaded with defer.
+    document.documentElement.classList.add("js");
+    // Safety net: if main.js never reports in, show the page in its static state.
+    setTimeout(function () {
+      if (!document.documentElement.classList.contains("motion-ready")) {
+        document.documentElement.classList.remove("js");
+      }
+    }, 3000);
+  </script>
+  <script src="main.js" defer></script>
 </head>
 <body>
   <div class="frame">
     <div class="content-col">
       <header class="nav-bar">
-        <a class="nav-brand" href="index.html" aria-current="page">Никита</a>
+        <a class="nav-brand" href="index.html" aria-current="page" aria-label="Никита" data-text="Никита">Никита</a>
         <a class="nav-cta" href="projects.html">Проекты</a>
       </header>
 
       <main>
         <section class="hero-band">
           <div class="hero-text">
-            <h1>Никита</h1>
+            <h1 data-split>Никита</h1>
             <p class="hero-lead">Учусь делать сайты и веб-приложения. Создаю цифровые интерфейсы будущего.</p>
           </div>
           <div class="hero-art">
@@ -29,10 +40,10 @@
           </div>
         </section>
 
-        <a class="action-slab" href="projects.html">Мои проекты</a>
+        <a class="action-slab reveal" href="projects.html">Мои проекты</a>
 
         <section class="cells" aria-label="Деятельность и цели">
-          <div class="cell">
+          <div class="cell reveal">
             <h2>Чем занимаюсь</h2>
             <ul class="grid-list">
               <li>Изучаю HTML, CSS и JavaScript</li>
@@ -41,7 +52,7 @@
             </ul>
           </div>
 
-          <div class="cell">
+          <div class="cell reveal">
             <h2>Мои цели</h2>
             <ul class="grid-list">
               <li>Научиться самостоятельно создавать сайты</li>
@@ -52,16 +63,16 @@
         </section>
 
         <section id="contacts" aria-labelledby="contacts-heading">
-          <div class="section-head">
+          <div class="section-head reveal">
             <h2 id="contacts-heading">Контакты</h2>
             <p class="section-note">Связаться со мной</p>
           </div>
           <div class="contact-row">
-            <div class="contact-cell">
+            <div class="contact-cell reveal">
               <span class="contact-k">Telegram</span>
               <a class="contact-v" href="https://t.me/Icezicker">Icezicker</a>
             </div>
-            <div class="contact-cell">
+            <div class="contact-cell reveal">
               <span class="contact-k">Почта</span>
               <a class="contact-v" href="mailto:icezick1@gmail.com">icezick1@gmail.com</a>
             </div>
@@ -69,14 +80,18 @@
         </section>
       </main>
 
-      <footer class="foot">
+      <footer class="foot reveal">
         Сделано во время обучения веб-разработке.
       </footer>
     </div>
 
     <aside class="rail" aria-hidden="true">
       <span class="rail-meta">2026</span>
-      <span class="rail-text">Портфолио</span>
+      <div class="rail-text">
+        <div class="rail-track">
+          <span>Портфолио</span>
+        </div>
+      </div>
       <span class="rail-meta">Web</span>
     </aside>
   </div>

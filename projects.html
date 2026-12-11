@@ -9,26 +9,37 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Animations are enabled only when JavaScript runs; main.js is loaded with defer.
+    document.documentElement.classList.add("js");
+    // Safety net: if main.js never reports in, show the page in its static state.
+    setTimeout(function () {
+      if (!document.documentElement.classList.contains("motion-ready")) {
+        document.documentElement.classList.remove("js");
+      }
+    }, 3000);
+  </script>
+  <script src="main.js" defer></script>
 </head>
 <body>
   <div class="frame">
     <div class="content-col">
       <header class="nav-bar">
-        <a class="nav-brand" href="index.html">Никита</a>
+        <a class="nav-brand" href="index.html" aria-label="Никита" data-text="Никита">Никита</a>
         <a class="nav-cta" href="index.html" aria-current="page">Главная</a>
       </header>
 
       <main>
         <section class="page-hero">
-          <h1>Мои проекты</h1>
+          <h1 data-split>Мои проекты</h1>
           <p class="hero-lead">Учебные работы и эксперименты в веб-разработке.</p>
         </section>
 
         <section aria-label="Список проектов">
           <div class="project-grid">
-            <article class="project-card">
+            <article class="project-card reveal">
               <div class="project-media">
-                <img src="assets/proj-first-page.jpg" alt="Матово-чёрный терминал с зелёной сеткой на экране и механической клавиатурой">
+                <img src="assets/proj-first-page.jpg" alt="Матово-чёрный терминал с зелёной сеткой на экране и механической клавиатурой" loading="lazy" decoding="async">
               </div>
               <div class="project-copy">
                 <h2 class="project-title">Первая страница</h2>
@@ -37,9 +48,9 @@
               </div>
             </article>
 
-            <article class="project-card">
+            <article class="project-card reveal">
               <div class="project-media">
-                <img src="assets/proj-links.jpg" alt="Бетонный серверный зал с металлическими стойками и жёлто-голубыми оптическими кабелями">
+                <img src="assets/proj-links.jpg" alt="Бетонный серверный зал с металлическими стойками и жёлто-голубыми оптическими кабелями" loading="lazy" decoding="async">
               </div>
               <div class="project-copy">
                 <h2 class="project-title">Список моих работ</h2>
@@ -60,9 +71,9 @@
               </div>
             </article>
 
-            <article class="project-card">
+            <article class="project-card reveal">
               <div class="project-media">
-                <img src="assets/proj-wip.jpg" alt="Карбоновый электронный прототип с оптической линзой и геометрической голограммой">
+                <img src="assets/proj-wip.jpg" alt="Карбоновый электронный прототип с оптической линзой и геометрической голограммой" loading="lazy" decoding="async">
               </div>
               <div class="project-copy">
                 <h2 class="project-title">В разработке</h2>
@@ -72,17 +83,21 @@
           </div>
         </section>
 
-        <a class="action-slab" href="index.html">На главную</a>
+        <a class="action-slab reveal" href="index.html">На главную</a>
       </main>
 
-      <footer class="foot">
+      <footer class="foot reveal">
         Сделано во время обучения веб-разработке.
       </footer>
     </div>
 
     <aside class="rail" aria-hidden="true">
       <span class="rail-meta">2026</span>
-      <span class="rail-text">Проекты</span>
+      <div class="rail-text">
+        <div class="rail-track">
+          <span>Проекты</span>
+        </div>
+      </div>
       <span class="rail-meta">Web</span>
     </aside>
   </div>

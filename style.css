@@ -8,11 +8,13 @@
  *   - Full-Cyrillic wide display type (Unbounded) paired with proportional body copy (Golos Text)
  *   - Desktop vertical super-graphic rail; 44px minimum touch targets on mobile
  *   - Honest contact placeholders with zero broken links or invented handles
+ *   - Motion: compositor-only (transform/opacity), IntersectionObserver reveals, reduced-motion safe
  * Budget:
  *   - Fonts: 2 families (Unbounded, Golos Text); 3 weights (400, 600, 800)
  *   - Sizes: 6 tokens (13px, 15px, 16px, 20px, 36px, clamp hero)
  *   - Colors: 6 dark/light neutrals + 1 accent (#C0FE04); Off by brief: T2
  *   - Radii: 1 (0px); Shadows: 0; Spacing: 6-step scale (4, 8, 16, 24, 36, 48px)
+ *   - Animation: transform/opacity only; will-change: 1 (CRT intro, released by main.js)
  */
 
 :root {
@@ -87,6 +89,7 @@ main {
 .nav-brand {
   min-height: 52px;
   padding: var(--space-3) var(--space-4);
+  position: relative;
   display: flex;
   align-items: center;
   border-right: 1px solid var(--grid-line);
@@ -108,6 +111,9 @@ main {
 .nav-cta {
   min-height: 52px;
   padding: var(--space-3);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -119,13 +125,31 @@ main {
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
-  transition: background-color 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* White slab wipes in from the left on hover and exits to the right (transform only). */
+.nav-cta::before,
+.action-slab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--ink-white);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-cta:hover::before,
+.nav-cta:focus-visible::before,
+.action-slab:hover::before,
+.action-slab:focus-visible::before {
+  transform: scaleX(1);
+  transform-origin: left center;
 }
 
 .nav-cta:hover,
 .nav-cta:focus-visible {
-  background-color: var(--ink-white);
-  color: var(--bg-black);
   outline: 2px solid var(--bg-black);
   outline-offset: -4px;
 }
@@ -176,6 +200,8 @@ h1 {
 }
 
 .hero-art {
+  position: relative;
+  overflow: hidden;
   background-color: var(--bg-black);
 }
 
@@ -190,6 +216,9 @@ h1 {
 .action-slab {
   min-height: 64px;
   padding: var(--space-4);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: center;
   background-color: var(--accent-acid);
@@ -200,13 +229,27 @@ h1 {
   font-weight: 800;
   text-decoration: none;
   text-transform: uppercase;
-  transition: background-color 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Chevron drawn in CSS: no font dependency. */
+.action-slab::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-slab:hover::after,
+.action-slab:focus-visible::after {
+  transform: translateX(6px) rotate(45deg);
 }
 
 .action-slab:hover,
 .action-slab:focus-visible {
-  background-color: var(--ink-white);
-  color: var(--bg-black);
   outline: 2px solid var(--bg-black);
   outline-offset: -4px;
 }
@@ -265,10 +308,26 @@ h2 {
 }
 
 .grid-list li {
+  position: relative;
   padding: var(--space-3) 0;
   border-top: 1px solid var(--grid-line);
   color: var(--ink-white);
   font-size: var(--text-base);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Acid marker bar: grows from the top on hover. */
+.grid-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  width: 2px;
+  background-color: var(--accent-acid);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .contact-row {
@@ -340,6 +399,8 @@ h2 {
 
 .project-media {
   margin: 0;
+  position: relative;
+  overflow: hidden;
   background-color: var(--bg-black);
   border-top: 1px solid var(--grid-line);
 }
@@ -350,6 +411,7 @@ h2 {
   height: 100%;
   aspect-ratio: 2 / 1;
   object-fit: cover;
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-copy {
@@ -491,6 +553,363 @@ h2 {
   display: none;
 }
 
+/* ==========================================================================
+   Motion Layer
+   - Animated properties: `transform` and `opacity` only. They run on the
+     compositor (no layout, no repaint), so motion stays smooth on weak devices.
+   - No blur / filter / box-shadow / backdrop-filter. `will-change` is used only
+     for the one-shot CRT intro and is released by main.js afterwards.
+   - "Hidden" before-states exist only under `html.js`, so without JavaScript
+     the page is fully visible.
+   - Scroll reveals are triggered by IntersectionObserver (main.js), not by
+     scroll events.
+   ========================================================================== */
+
+/* --- Intro: <h1> split into masked characters (main.js) ------------------ */
+
+.js h1:not(.is-split) {
+  opacity: 0; /* wait for the split: no flash of unsplit text */
+}
+
+.split {
+  display: inline;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Word = clip mask. The clip box is enlarged so ascenders/descenders survive,
+   negative margins keep the line metrics identical to plain text. */
+.w {
+  display: inline-block;
+  vertical-align: top;
+  overflow: hidden;
+  padding: 0.14em 0.08em 0.16em;
+  margin: -0.14em -0.08em -0.16em;
+}
+
+.c {
+  display: inline-block;
+}
+
+.js .is-split:not(.is-done) .c {
+  animation: char-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 200ms);
+}
+
+/* One random character flickers every few seconds (main.js picks it). */
+.c.is-glitch {
+  animation: char-glitch 260ms steps(1, end) both;
+}
+
+/* --- Intro: nav, lead, hero image (CRT power-on) ------------------------- */
+
+.js .nav-bar {
+  animation: fade-in 400ms ease-out both;
+}
+
+.js .hero-lead {
+  animation: rise 800ms cubic-bezier(0.22, 1, 0.36, 1) 550ms both;
+}
+
+.js .rail {
+  animation: rail-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.js .hero-art img {
+  animation: crt-on 1100ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  will-change: transform;
+}
+
+.hero-art.is-settled img {
+  will-change: auto;
+}
+
+/* --- Ambient: CRT scanlines + a sweeping scan bar on the hero image ------- */
+
+.hero-art::before,
+.hero-art::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-art::before {
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(0deg, rgba(5, 5, 6, 0.22) 0 1px, transparent 1px 4px);
+}
+
+.hero-art::after {
+  top: 0;
+  height: 20%;
+  background-color: color-mix(in srgb, var(--accent-acid) 10%, transparent);
+  border-bottom: 2px solid var(--accent-acid);
+  transform: translateY(-100%);
+  animation: scan 6s linear 1.6s infinite;
+}
+
+/* --- Scroll reveal: IntersectionObserver adds .is-in with a stagger ------- */
+
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 600ms linear,
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 70ms + var(--base, 0ms));
+}
+
+.js .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- <details>: list items rise in a stagger when the list is opened ------ */
+
+.project-details[open] .project-note,
+.project-details[open] .project-list li {
+  animation: rise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.project-details[open] .project-list li:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.project-details[open] .project-list li:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.project-details[open] .project-list li:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.project-details[open] .project-list li:nth-child(5) {
+  animation-delay: 200ms;
+}
+
+/* --- Pointer-only micro-interactions ------------------------------------- */
+
+/* Brand glitch: two offset copies (attr(data-text)) are sliced by clip-path
+   for ~450ms on hover, then hide themselves again. */
+.nav-brand::before,
+.nav-brand::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-brand::before {
+  color: var(--accent-acid);
+}
+
+.nav-brand::after {
+  color: var(--ink-white);
+}
+
+/* 2px acid line: only the left edge is painted, the whole layer slides across. */
+.project-media::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent-acid) 0 2px, transparent 2px);
+  opacity: 0;
+  transform: translateX(-2px);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .nav-brand:hover::before,
+  .nav-brand:focus-visible::before {
+    opacity: 1;
+    animation: glitch-acid 450ms steps(1, end) both;
+  }
+
+  .nav-brand:hover::after,
+  .nav-brand:focus-visible::after {
+    opacity: 1;
+    animation: glitch-white 450ms steps(1, end) both;
+  }
+
+  .grid-list li:hover {
+    transform: translateX(10px);
+  }
+
+  .grid-list li:hover::before {
+    transform: scaleY(1);
+  }
+
+  .project-card:hover .project-media img {
+    transform: scale(1.05);
+  }
+
+  .project-card:hover .project-media::after,
+  .project-card:focus-within .project-media::after {
+    opacity: 1;
+    transform: translateX(100%);
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0s;
+  }
+}
+
+/* --- Keyframes ------------------------------------------------------------ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes char-in {
+  from {
+    transform: translateY(130%);
+  }
+}
+
+@keyframes char-glitch {
+  0% {
+    transform: translate(-0.06em, 0.04em);
+    color: var(--accent-acid);
+  }
+
+  34% {
+    transform: translate(0.06em, -0.03em);
+  }
+
+  67% {
+    transform: translate(-0.04em, 0);
+    color: var(--accent-acid);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes crt-on {
+  0% {
+    transform: scale(1.25, 0.004);
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  45% {
+    transform: scale(1.14, 1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes scan {
+  to {
+    transform: translateY(600%);
+  }
+}
+
+@keyframes rail-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rail-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes glitch-acid {
+  0% {
+    clip-path: inset(10% 0 70% 0);
+    transform: translate(-3px, -1px);
+  }
+
+  20% {
+    clip-path: inset(60% 0 15% 0);
+    transform: translate(3px, 1px);
+  }
+
+  40% {
+    clip-path: inset(30% 0 45% 0);
+    transform: translate(-2px, 1px);
+  }
+
+  60% {
+    clip-path: inset(75% 0 5% 0);
+    transform: translate(2px, -1px);
+  }
+
+  80% {
+    clip-path: inset(20% 0 60% 0);
+    transform: translate(-3px, 0);
+  }
+
+  100% {
+    clip-path: inset(50% 0 50% 0);
+    opacity: 0;
+  }
+}
+
+@keyframes glitch-white {
+  0% {
+    clip-path: inset(70% 0 10% 0);
+    transform: translate(3px, 1px);
+  }
+
+  20% {
+    clip-path: inset(15% 0 65% 0);
+    transform: translate(-3px, -1px);
+  }
+
+  40% {
+    clip-path: inset(45% 0 35% 0);
+    transform: translate(2px, -1px);
+  }
+
+  60% {
+    clip-path: inset(5% 0 80% 0);
+    transform: translate(-2px, 1px);
+  }
+
+  80% {
+    clip-path: inset(60% 0 20% 0);
+    transform: translate(3px, 0);
+  }
+
+  100% {
+    clip-path: inset(50% 0 50% 0);
+    opacity: 0;
+  }
+}
+
 @media (min-width: 860px) {
   .frame {
     grid-template-columns: 1fr 92px;
@@ -592,12 +1011,29 @@ h2 {
 
   .rail-text {
     writing-mode: vertical-rl;
+    flex: 1;
+    min-height: 0;
+    margin: var(--space-4) 0;
+    overflow: hidden;
     color: var(--accent-acid);
     font-family: var(--font-display);
     font-size: var(--text-xl);
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
+  }
+
+  /* Vertical marquee. In vertical-rl a flex row flows top -> bottom.
+     main.js fills the track with two identical halves, so translateY(-50%)
+     loops seamlessly. The duration is set from the measured track height. */
+  .rail-track {
+    display: flex;
+    height: max-content;
+    animation: rail-scroll 40s linear infinite;
+  }
+
+  .rail-track > span {
+    padding-inline-end: var(--space-6);
   }
 
   .rail-meta {
@@ -615,6 +1051,19 @@ h2 {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .js h1:not(.is-split),
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-art::after {
+    display: none;
   }
 }
