@@ -4,76 +4,83 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Никита: учусь делать сайты</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050506'/%3E%3Crect x='4' y='4' width='24' height='6' fill='%23c0fe04'/%3E%3Crect x='4' y='14' width='12' height='14' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <main>
+  <div class="frame">
+    <div class="content-col">
+      <header class="nav-bar">
+        <a class="nav-brand" href="index.html" aria-current="page">Никита</a>
+        <a class="nav-cta" href="projects.html">Проекты</a>
+      </header>
 
-    <!-- ===== ВЕРХНИЙ БЛОК ===== -->
-    <section class="hero">
-      <div class="hero-content">
-        <span class="eyebrow">System / Web Creator</span>
-        <h1>Никита</h1>
-        <p class="intro">Учусь делать сайты и веб-приложения. Создаю цифровые интерфейсы будущего.</p>
-      </div>
-      <div class="hero-image">
-        <img src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=85" alt="Ночной неоновый город">
-      </div>
-    </section>
+      <main>
+        <section class="hero-band">
+          <div class="hero-text">
+            <h1>Никита</h1>
+            <p class="hero-lead">Учусь делать сайты и веб-приложения. Создаю цифровые интерфейсы будущего.</p>
+          </div>
+          <div class="hero-art">
+            <img src="assets/hero.jpg" alt="Ночной бетонный балкон в киберпанк-городе с чёрным ноутбуком на перилах">
+          </div>
+        </section>
 
-    <!-- ===== ЧЕМ ЗАНИМАЮСЬ ===== -->
-    <h2>Чем занимаюсь</h2>
-    <ul>
-      <li>Изучаю HTML, CSS и JavaScript</li>
-      <li>Делаю сайты вместе с ИИ и проверяю каждую строку кода</li>
-      <li>Учу английский, чтобы читать документацию</li>
-    </ul>
+        <a class="action-slab" href="projects.html">Мои проекты</a>
 
-    <!-- ===== МОИ ЦЕЛИ ===== -->
-    <h2>Мои цели</h2>
-    <ul>
-      <li>Научиться самостоятельно создавать сайты</li>
-      <li>Освоить HTML, CSS и JavaScript</li>
-      <li>Сделать свой первый веб-проект</li>
-    </ul>
+        <section class="cells" aria-label="Деятельность и цели">
+          <div class="cell">
+            <h2>Чем занимаюсь</h2>
+            <ul class="grid-list">
+              <li>Изучаю HTML, CSS и JavaScript</li>
+              <li>Делаю сайты вместе с ИИ и проверяю каждую строку кода</li>
+              <li>Учу английский, чтобы читать документацию</li>
+            </ul>
+          </div>
 
-    <a class="button projects-button" href="projects.html">Мои проекты</a>
+          <div class="cell">
+            <h2>Мои цели</h2>
+            <ul class="grid-list">
+              <li>Научиться самостоятельно создавать сайты</li>
+              <li>Освоить HTML, CSS и JavaScript</li>
+              <li>Сделать свой первый веб-проект</li>
+            </ul>
+          </div>
+        </section>
 
-    <!-- ===== КОНТАКТЫ =====
-         ЗАМЕНИТЕ значения на свои. href — это адрес ссылки, текст между тегами — то, что видно на странице. -->
-    <section class="contacts">
-      <h2>Написать мне</h2>
-      <p>Telegram: <a href="">Никита</a></p>
-      <p>Почта: <a href="">Никита@Nmail.ruk</a></p>
-    </section>
+        <section id="contacts" aria-labelledby="contacts-heading">
+          <div class="section-head">
+            <h2 id="contacts-heading">Контакты</h2>
+            <p class="section-note">Прямые ссылки пока не добавлены — ниже учебные заглушки.</p>
+          </div>
+          <div class="contact-row">
+            <div class="contact-cell">
+              <span class="contact-k">Telegram</span>
+              <span class="contact-v">Никита</span>
+              <span class="contact-hint">Ник ещё не указан</span>
+            </div>
+            <div class="contact-cell">
+              <span class="contact-k">Почта</span>
+              <span class="contact-v">Никита@Nmail.ruk</span>
+              <span class="contact-hint">Учебный адрес-заглушка</span>
+            </div>
+          </div>
+        </section>
+      </main>
 
-    <footer>
-      Сделано во время обучения веб-разработке.
-    </footer>
+      <footer class="foot">
+        Сделано во время обучения веб-разработке.
+      </footer>
+    </div>
 
-  </main>
-  <script>
-    const projectsButton = document.querySelector(".projects-button");
-
-    projectsButton.addEventListener("click", (event) => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-        return;
-      }
-
-      event.preventDefault();
-      projectsButton.classList.add("is-activated");
-      window.setTimeout(() => {
-        window.location.href = projectsButton.href;
-      }, 180);
-    });
-
-    window.addEventListener("pageshow", () => {
-      projectsButton.classList.remove("is-activated");
-    });
-  </script>
+    <aside class="rail" aria-hidden="true">
+      <span class="rail-meta">2026</span>
+      <span class="rail-text">Портфолио</span>
+      <span class="rail-meta">Web</span>
+    </aside>
+  </div>
 </body>
 </html>

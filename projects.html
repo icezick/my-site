@@ -4,58 +4,87 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Мои проекты — Никита</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050506'/%3E%3Crect x='4' y='4' width='24' height='6' fill='%23c0fe04'/%3E%3Crect x='4' y='14' width='12' height='14' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <main>
-    <section class="page-heading">
-      <span class="eyebrow">Archive / 2026</span>
-      <h1>Мои проекты</h1>
-      <p class="intro">Учебные работы и эксперименты в веб-разработке.</p>
-    </section>
-    <h2>Проекты</h2>
-    <div class="project-grid">
-      <article class="project-card featured">
-        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=85" alt="Ретро-игровая консоль">
-        <div class="project-card-content">
-          <span class="project-number">01</span>
-          <h3>Первая страница</h3>
-          <p>HTML, CSS и немного JavaScript.</p>
-        </div>
-      </article>
+  <div class="frame">
+    <div class="content-col">
+      <header class="nav-bar">
+        <a class="nav-brand" href="index.html">Никита</a>
+        <a class="nav-cta" href="index.html">Главная</a>
+      </header>
 
-      <article class="project-card">
-        <img src="https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=900&q=85" alt="Технологичный интерфейс виртуальной реальности">
-        <div class="project-card-content">
-          <span class="project-number">02</span>
-          <h3>Список моих работ</h3>
-          <details>
-            <summary>Открыть список</summary>
-            <ol>
-              <li>Проект 1</li>
-              <li>Проект 2</li>
-              <li>Проект 3</li>
-              <li>Проект 4</li>
-              <li>Проект 5</li>
-            </ol>
-          </details>
-        </div>
-      </article>
+      <main>
+        <section class="page-hero">
+          <h1>Мои проекты</h1>
+          <p class="hero-lead">Учебные работы и эксперименты в веб-разработке.</p>
+        </section>
 
-      <article class="project-card">
-        <img src="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85" alt="Цифровой экран с интерфейсом">
-        <div class="project-card-content">
-          <span class="project-number">03</span>
-          <h3>В разработке</h3>
-          <p>Новый веб-проект скоро появится здесь.</p>
-        </div>
-      </article>
+        <section aria-label="Список проектов">
+          <div class="project-grid">
+            <article class="project-card">
+              <div class="project-media">
+                <img src="assets/proj-first-page.jpg" alt="Матово-чёрный терминал с зелёной сеткой на экране и механической клавиатурой">
+              </div>
+              <div class="project-copy">
+                <h2 class="project-title">Первая страница</h2>
+                <p>HTML, CSS и немного JavaScript.</p>
+                <p class="project-note">Ссылка на страницу пока не добавлена.</p>
+              </div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-media">
+                <img src="assets/proj-links.jpg" alt="Бетонный серверный зал с металлическими стойками и жёлто-голубыми оптическими кабелями">
+              </div>
+              <div class="project-copy">
+                <h2 class="project-title">Список моих работ</h2>
+                <details class="project-details">
+                  <summary class="project-toggle">
+                    <span class="toggle-closed">Показать 5 позиций</span>
+                    <span class="toggle-open">Скрыть список</span>
+                  </summary>
+                  <p class="project-note">Учебные заглушки: реальные названия и ссылки автор добавит позже.</p>
+                  <ol class="project-list">
+                    <li>Проект 1</li>
+                    <li>Проект 2</li>
+                    <li>Проект 3</li>
+                    <li>Проект 4</li>
+                    <li>Проект 5</li>
+                  </ol>
+                </details>
+              </div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-media">
+                <img src="assets/proj-wip.jpg" alt="Карбоновый электронный прототип с оптической линзой и геометрической голограммой">
+              </div>
+              <div class="project-copy">
+                <h2 class="project-title">В разработке</h2>
+                <p>Новый веб-проект — описание и ссылка пока не добавлены.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <a class="action-slab" href="index.html">На главную</a>
+      </main>
+
+      <footer class="foot">
+        Сделано во время обучения веб-разработке.
+      </footer>
     </div>
-    <a class="button" href="index.html">На главную</a>
-  </main>
+
+    <aside class="rail" aria-hidden="true">
+      <span class="rail-meta">2026</span>
+      <span class="rail-text">Проекты</span>
+      <span class="rail-meta">Web</span>
+    </aside>
+  </div>
 </body>
 </html>
