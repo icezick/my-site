@@ -154,6 +154,93 @@ main {
   outline-offset: -4px;
 }
 
+/* Status strip: Moscow clock + weather. Filled by main.js, hidden without JavaScript. */
+.status-bar {
+  display: none;
+  container-type: inline-size;
+  container-name: status;
+  grid-template-columns: max-content minmax(0, 1fr);
+  border-bottom: 1px solid var(--grid-line);
+  background-color: var(--bg-black);
+}
+
+.js .status-bar {
+  display: grid;
+}
+
+.status-cell {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  background-color: var(--surface-cell);
+  border-right: 1px solid var(--grid-line);
+}
+
+.status-cell:last-child {
+  border-right: 0;
+}
+
+.status-cell[hidden] {
+  display: none;
+}
+
+.status-cell-date {
+  display: none;
+}
+
+.status-k {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-v {
+  color: var(--ink-white);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums; /* every digit is one width, so the seconds do not jitter */
+}
+
+.status-temp {
+  color: var(--ink-slate); /* placeholder tone until the forecast arrives */
+  font-weight: inherit;
+}
+
+.status-cell.is-ready .status-temp {
+  color: var(--ink-white);
+}
+
+.status-desc {
+  display: inline-block; /* gives the line a break point before the description */
+  margin-left: var(--space-2);
+  color: var(--ink-slate);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+/* "Live" marker next to the clock label. */
+.status-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-acid);
+  animation: blink 2s ease-in-out infinite;
+}
+
+/* Narrow screens: drop the timezone suffix (the label still says "Москва") so even the
+   longest forecast ("−12° малооблачно" = 149px) stays on one line and never shifts the page. */
+@container status (max-width: 367px) {
+  .status-tz {
+    display: none;
+  }
+}
+
 .hero-band {
   display: grid;
   grid-template-columns: 1fr;
@@ -349,7 +436,8 @@ h2 {
   border-bottom: 0;
 }
 
-.contact-k {
+.contact-k,
+.status-k {
   color: var(--accent-acid);
   font-family: var(--font-display);
   font-size: var(--text-xs);
@@ -544,9 +632,29 @@ h2 {
 
 .foot {
   padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
   background-color: var(--bg-black);
   color: var(--ink-slate);
   font-size: var(--text-xs);
+}
+
+.foot a {
+  color: var(--ink-white);
+  text-underline-offset: 4px;
+}
+
+.foot a:hover,
+.foot a:focus-visible {
+  color: var(--accent-acid);
+}
+
+.foot a:focus-visible {
+  outline: 2px solid var(--accent-acid);
+  outline-offset: 2px;
 }
 
 .rail {
@@ -610,7 +718,8 @@ h2 {
 
 /* --- Intro: nav, lead, hero image (CRT power-on) ------------------------- */
 
-.js .nav-bar {
+.js .nav-bar,
+.js .status-bar {
   animation: fade-in 400ms ease-out both;
 }
 
@@ -776,6 +885,17 @@ h2 {
   }
 }
 
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -917,6 +1037,18 @@ h2 {
 
   .nav-bar {
     grid-template-columns: 1fr 200px;
+  }
+
+  .status-bar {
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+  }
+
+  .status-cell {
+    padding: var(--space-2) var(--space-5);
+  }
+
+  .status-cell-date {
+    display: flex;
   }
 
   .hero-band {

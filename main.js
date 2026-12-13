@@ -29,6 +29,15 @@
     }
   };
 
+  /* City used by the clock and the weather strip. Labels live in the HTML. */
+  const CITY = {
+    timeZone: "Europe/Moscow",
+    latitude: 55.7522,
+    longitude: 37.6156,
+  };
+  const WEATHER_TTL = 10 * 60 * 1000; // reuse a stored forecast for 10 minutes
+  const WEATHER_MAX_AGE = 3 * 60 * 60 * 1000; // never show a stored forecast older than this
+
   /* 1. <h1 data-split>: split the title into masked words and characters. */
   const initTitles = () => {
     const START = 200; // ms before the first character
@@ -181,5 +190,177 @@
     }
   };
 
-  [initTitles, initHero, initReveal, initGlitch, initRail].forEach(safe);
+  /* 6. Clock: one formatter and one timer that follows the second boundary
+         and pauses while the tab is hidden. The date is written only when it changes. */
+  const initClock = () => {
+    const clock = document.getElementById("clock");
+    const date = document.getElementById("status-date");
+    if (!clock) return;
+
+    const timeFmt = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: CITY.timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    const dateFmt = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: CITY.timeZone,
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const isoFmt = new Intl.DateTimeFormat("en-CA", {
+      // YYYY-MM-DD for the <time datetime> attribute
+      timeZone: CITY.timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+
+    const pad = (value) => String(value).padStart(2, "0");
+    const field = (parts, type) => parts.find((part) => part.type === type).value;
+
+    let lastDate = "";
+    const render = () => {
+      const now = new Date();
+      const parts = timeFmt.formatToParts(now);
+
+      clock.textContent = `${pad(field(parts, "hour"))}:${pad(field(parts, "minute"))}:${pad(
+        field(parts, "second")
+      )}`;
+
+      if (date) {
+        const label = dateFmt.format(now);
+        if (label !== lastDate) {
+          lastDate = label;
+          date.textContent = label;
+          date.dateTime = isoFmt.format(now);
+        }
+      }
+    };
+
+    let timer = 0;
+    const stop = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+    };
+    const tick = () => {
+      stop();
+      render();
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 20);
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else tick();
+    });
+    tick();
+  };
+
+  /* 7. Weather: Open-Meteo current forecast (free, no API key).
+         The request never competes with page load: it starts on `load`, runs with
+         low priority and the answer is stored in sessionStorage for WEATHER_TTL. */
+  const WEATHER_LABELS = {
+    0: "ясно",
+    1: "малооблачно",
+    2: "облачно",
+    3: "пасмурно",
+    45: "туман",
+    48: "туман",
+    51: "морось",
+    53: "морось",
+    55: "морось",
+    56: "морось",
+    57: "морось",
+    61: "дождь",
+    63: "дождь",
+    65: "ливень",
+    66: "дождь",
+    67: "дождь",
+    71: "снег",
+    73: "снег",
+    75: "снегопад",
+    77: "снег",
+    80: "ливень",
+    81: "ливень",
+    82: "ливень",
+    85: "снегопад",
+    86: "снегопад",
+    95: "гроза",
+    96: "гроза",
+    99: "гроза",
+  };
+
+  const initWeather = () => {
+    const temp = document.getElementById("weather-temp");
+    const desc = document.getElementById("weather-desc");
+    const box = temp && temp.closest(".status-cell");
+    if (!box) return;
+
+    const KEY = `weather:${CITY.timeZone}`;
+    const readCache = () => {
+      try {
+        const data = JSON.parse(sessionStorage.getItem(KEY));
+        return data && typeof data.t === "number" ? data : null;
+      } catch (error) {
+        return null;
+      }
+    };
+    const writeCache = (t, code) => {
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify({ t, code, at: Date.now() }));
+      } catch (error) {
+        /* storage is unavailable (private mode): the strip just refetches next time */
+      }
+    };
+
+    const render = (t, code) => {
+      const degrees = Math.round(t);
+      const sign = degrees > 0 ? "+" : degrees < 0 ? "\u2212" : ""; // typographic minus
+      temp.textContent = `${sign}${Math.abs(degrees)}°`;
+      desc.textContent = WEATHER_LABELS[code] || "";
+      box.classList.add("is-ready");
+    };
+
+    const cached = readCache();
+    const age = cached ? Date.now() - cached.at : Infinity;
+
+    if (age < WEATHER_MAX_AGE) render(cached.t, cached.code); // instant paint, even when stale
+    if (age < WEATHER_TTL) return; // fresh enough: no request at all
+
+    const load = () => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 8000);
+      const query = `latitude=${CITY.latitude}&longitude=${CITY.longitude}&current=temperature_2m,weather_code`;
+
+      fetch(`https://api.open-meteo.com/v1/forecast?${query}`, {
+        priority: "low",
+        signal: controller.signal,
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error(`weather: HTTP ${response.status}`);
+          return response.json();
+        })
+        .then((data) => {
+          const current = data && data.current;
+          if (!current || typeof current.temperature_2m !== "number") {
+            throw new Error("weather: unexpected response");
+          }
+          render(current.temperature_2m, current.weather_code);
+          writeCache(current.temperature_2m, current.weather_code);
+        })
+        .catch(() => {
+          // Offline or the API is down: drop the cell unless a stored value is on screen.
+          if (!box.classList.contains("is-ready")) box.hidden = true;
+        })
+        .finally(() => window.clearTimeout(timeout));
+    };
+
+    if (document.readyState === "complete") load();
+    else window.addEventListener("load", load, { once: true });
+  };
+
+  [initTitles, initHero, initReveal, initGlitch, initRail, initClock, initWeather].forEach(safe);
 })();

@@ -29,6 +29,21 @@
         <a class="nav-cta" href="projects.html">Проекты</a>
       </header>
 
+      <section class="status-bar" aria-label="Время и погода в Москве">
+        <div class="status-cell">
+          <span class="status-k"><i class="status-dot" aria-hidden="true"></i>Москва<span class="status-tz"> · МСК</span></span>
+          <time class="status-v" id="clock">--:--:--</time>
+        </div>
+        <div class="status-cell status-cell-date">
+          <span class="status-k">Дата</span>
+          <time class="status-v" id="status-date">—</time>
+        </div>
+        <div class="status-cell">
+          <span class="status-k">Погода</span>
+          <span class="status-v status-weather"><b class="status-temp" id="weather-temp">––°</b><span class="status-desc" id="weather-desc"></span></span>
+        </div>
+      </section>
+
       <main>
         <section class="hero-band">
           <div class="hero-text">
@@ -81,7 +96,8 @@
       </main>
 
       <footer class="foot reveal">
-        Сделано во время обучения веб-разработке.
+        <span>Сделано во время обучения веб-разработке.</span>
+        <span>Погода: <a href="https://open-meteo.com/">Open-Meteo</a></span>
       </footer>
     </div>
 
