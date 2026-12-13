@@ -29,7 +29,7 @@
         <a class="nav-cta" href="index.html" aria-current="page">Главная</a>
       </header>
 
-      <section class="status-bar" aria-label="Время и погода в Москве">
+      <section class="status-bar" aria-label="Время в Москве и погода">
         <div class="status-cell">
           <span class="status-k"><i class="status-dot" aria-hidden="true"></i>Москва<span class="status-tz"> · МСК</span></span>
           <time class="status-v" id="clock">--:--:--</time>
@@ -39,8 +39,52 @@
           <time class="status-v" id="status-date">—</time>
         </div>
         <div class="status-cell">
-          <span class="status-k">Погода</span>
-          <span class="status-v status-weather"><b class="status-temp" id="weather-temp">––°</b><span class="status-desc" id="weather-desc"></span></span>
+          <!-- One city per line: value="latitude,longitude". "geo" asks the browser for the visitor's position. -->
+          <select class="status-select" id="weather-city" aria-label="Город для погоды">
+            <option value="geo">Моя геолокация</option>
+            <option value="55.7522,37.6156" selected>Москва</option>
+            <option value="46.3479,48.0336">Астрахань</option>
+            <option value="53.3481,83.7798">Барнаул</option>
+            <option value="43.1155,131.8855">Владивосток</option>
+            <option value="48.7080,44.5133">Волгоград</option>
+            <option value="51.6608,39.2003">Воронеж</option>
+            <option value="56.8389,60.6057">Екатеринбург</option>
+            <option value="56.8526,53.2115">Ижевск</option>
+            <option value="52.2864,104.2804">Иркутск</option>
+            <option value="55.7961,49.1064">Казань</option>
+            <option value="54.7104,20.4522">Калининград</option>
+            <option value="55.3545,86.0877">Кемерово</option>
+            <option value="45.0355,38.9753">Краснодар</option>
+            <option value="56.0184,92.8672">Красноярск</option>
+            <option value="42.9849,47.5047">Махачкала</option>
+            <option value="68.9585,33.0827">Мурманск</option>
+            <option value="55.7372,52.4196">Набережные Челны</option>
+            <option value="60.9385,76.5531">Нижневартовск</option>
+            <option value="56.3269,44.0059">Нижний Новгород</option>
+            <option value="53.7557,87.1363">Новокузнецк</option>
+            <option value="55.0084,82.9357">Новосибирск</option>
+            <option value="54.9885,73.3242">Омск</option>
+            <option value="51.7681,55.0970">Оренбург</option>
+            <option value="58.0105,56.2502">Пермь</option>
+            <option value="47.2357,39.7015">Ростов-на-Дону</option>
+            <option value="53.1959,50.1002">Самара</option>
+            <option value="59.9343,30.3351">Санкт-Петербург</option>
+            <option value="51.5336,46.0343">Саратов</option>
+            <option value="43.5855,39.7231">Сочи</option>
+            <option value="45.0428,41.9734">Ставрополь</option>
+            <option value="61.2547,73.3967">Сургут</option>
+            <option value="53.5078,49.4204">Тольятти</option>
+            <option value="56.5050,84.9709">Томск</option>
+            <option value="57.1522,65.5272">Тюмень</option>
+            <option value="51.8335,107.5841">Улан-Удэ</option>
+            <option value="54.3282,48.3866">Ульяновск</option>
+            <option value="54.7388,55.9721">Уфа</option>
+            <option value="48.4800,135.0837">Хабаровск</option>
+            <option value="55.1644,61.4368">Челябинск</option>
+            <option value="52.0340,113.4993">Чита</option>
+            <option value="57.6261,39.8845">Ярославль</option>
+          </select>
+          <span class="status-v status-weather" aria-live="polite"><b class="status-temp" id="weather-temp">––°</b><span class="status-desc" id="weather-desc"></span></span>
         </div>
       </section>
 

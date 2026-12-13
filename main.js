@@ -1,5 +1,5 @@
 /*
- * Motion controller (index.html, projects.html)
+ * Page controller (index.html, projects.html): motion, Moscow clock, weather strip
  *
  * Progressive enhancement: the page is complete without this file. style.css
  * applies "before" states only under html.js, and the inline <head> script
@@ -9,7 +9,8 @@
  *   - compositor-only properties (transform / opacity)
  *   - IntersectionObserver instead of scroll events, no requestAnimationFrame loops
  *   - no layout reads after init (one measurement for the rail marquee)
- *   - everything is skipped for prefers-reduced-motion
+ *   - one small network request, started after `load` and cached
+ *   - motion is skipped for prefers-reduced-motion
  */
 (() => {
   "use strict";
@@ -29,12 +30,8 @@
     }
   };
 
-  /* City used by the clock and the weather strip. Labels live in the HTML. */
-  const CITY = {
-    timeZone: "Europe/Moscow",
-    latitude: 55.7522,
-    longitude: 37.6156,
-  };
+  /* Time zone of the clock. The weather has its own list of cities in the HTML. */
+  const CLOCK_TIME_ZONE = "Europe/Moscow";
   const WEATHER_TTL = 10 * 60 * 1000; // reuse a stored forecast for 10 minutes
   const WEATHER_MAX_AGE = 3 * 60 * 60 * 1000; // never show a stored forecast older than this
 
@@ -198,14 +195,14 @@
     if (!clock) return;
 
     const timeFmt = new Intl.DateTimeFormat("ru-RU", {
-      timeZone: CITY.timeZone,
+      timeZone: CLOCK_TIME_ZONE,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
       hourCycle: "h23",
     });
     const dateFmt = new Intl.DateTimeFormat("ru-RU", {
-      timeZone: CITY.timeZone,
+      timeZone: CLOCK_TIME_ZONE,
       weekday: "short",
       day: "numeric",
       month: "long",
@@ -213,7 +210,7 @@
     });
     const isoFmt = new Intl.DateTimeFormat("en-CA", {
       // YYYY-MM-DD for the <time datetime> attribute
-      timeZone: CITY.timeZone,
+      timeZone: CLOCK_TIME_ZONE,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -259,9 +256,14 @@
     tick();
   };
 
-  /* 7. Weather: Open-Meteo current forecast (free, no API key).
-         The request never competes with page load: it starts on `load`, runs with
-         low priority and the answer is stored in sessionStorage for WEATHER_TTL. */
+  /* 7. Weather: Open-Meteo current forecast (free, no API key) for the city picked in
+         #weather-city. The "geo" option asks the browser for the visitor's position.
+         Rules:
+         - the first request starts on `load` with low priority
+         - every answer is cached in sessionStorage for WEATHER_TTL
+         - the chosen city is remembered in localStorage
+         - the browser is asked for a position only after an explicit choice; on later
+           visits it is asked again only if permission was already granted */
   const WEATHER_LABELS = {
     0: "ясно",
     1: "малооблачно",
@@ -294,46 +296,121 @@
   };
 
   const initWeather = () => {
+    const select = document.getElementById("weather-city");
     const temp = document.getElementById("weather-temp");
     const desc = document.getElementById("weather-desc");
     const box = temp && temp.closest(".status-cell");
-    if (!box) return;
+    if (!select || !box) return;
 
-    const KEY = `weather:${CITY.timeZone}`;
-    const readCache = () => {
+    const GEO = "geo";
+    const NEAR_CITY_KM = 40; // a detected position this close to a listed city selects that city
+    const MESSAGE_MS = 4000;
+
+    /* localStorage may be blocked (private mode): then the choice lasts for this page only. */
+    const memory = {};
+    const store = {
+      get(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch (error) {
+          return memory[key] || null;
+        }
+      },
+      set(key, value) {
+        memory[key] = value;
+        try {
+          localStorage.setItem(key, value);
+        } catch (error) {
+          /* memory only */
+        }
+      },
+    };
+    const readCache = (key) => {
       try {
-        const data = JSON.parse(sessionStorage.getItem(KEY));
+        const data = JSON.parse(sessionStorage.getItem(key));
         return data && typeof data.t === "number" ? data : null;
       } catch (error) {
         return null;
       }
     };
-    const writeCache = (t, code) => {
+    const writeCache = (key, t, code) => {
       try {
-        sessionStorage.setItem(KEY, JSON.stringify({ t, code, at: Date.now() }));
+        sessionStorage.setItem(key, JSON.stringify({ t, code, at: Date.now() }));
       } catch (error) {
-        /* storage is unavailable (private mode): the strip just refetches next time */
+        /* no cache: the next visit simply refetches */
       }
     };
 
-    const render = (t, code) => {
+    /* Cities come from the <option> list: value="latitude,longitude". */
+    const options = Array.from(select.options);
+    const parseCoords = (value) => {
+      const [lat, lon] = String(value).split(",").map(Number);
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+    };
+    const cities = options
+      .filter((option) => option.value !== GEO)
+      .map((option) => ({ value: option.value, ...parseCoords(option.value) }))
+      .filter((city) => Number.isFinite(city.lat));
+    const defaultCity = (options.find((option) => option.selected) || cities[0]).value;
+
+    const distanceKm = (a, b) => {
+      const rad = (deg) => (deg * Math.PI) / 180;
+      const h =
+        Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+        Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    };
+
+    let onScreen = null; // key of the forecast on screen; null while a placeholder or message is shown
+    let messageTimer = 0;
+
+    const showWeather = (t, code, key) => {
+      window.clearTimeout(messageTimer);
+      messageTimer = 0;
       const degrees = Math.round(t);
       const sign = degrees > 0 ? "+" : degrees < 0 ? "\u2212" : ""; // typographic minus
       temp.textContent = `${sign}${Math.abs(degrees)}°`;
       desc.textContent = WEATHER_LABELS[code] || "";
       box.classList.add("is-ready");
+      onScreen = key;
     };
 
-    const cached = readCache();
-    const age = cached ? Date.now() - cached.at : Infinity;
+    const showStatus = (text) => {
+      temp.textContent = "––°";
+      desc.textContent = text;
+      box.classList.remove("is-ready");
+      onScreen = null;
+    };
 
-    if (age < WEATHER_MAX_AGE) render(cached.t, cached.code); // instant paint, even when stale
-    if (age < WEATHER_TTL) return; // fresh enough: no request at all
+    /* A message stays for MESSAGE_MS, then the forecast of the selected place returns. */
+    const flashStatus = (text) => {
+      showStatus(text);
+      window.clearTimeout(messageTimer);
+      messageTimer = window.setTimeout(() => {
+        messageTimer = 0;
+        loadSelected();
+      }, MESSAGE_MS);
+    };
 
-    const load = () => {
+    let currentKey = null; // the place the strip is showing right now
+    const inflight = new Set(); // forecasts already being requested
+
+    const requestWeather = (lat, lon) => {
+      const key = `${lat},${lon}`;
+      const cacheKey = `weather:${key}`;
+      const cached = readCache(cacheKey);
+      const age = cached ? Date.now() - cached.at : Infinity;
+
+      currentKey = key;
+      if (age < WEATHER_MAX_AGE) showWeather(cached.t, cached.code, key); // instant, even when stale
+      else showStatus("");
+
+      if (age < WEATHER_TTL || inflight.has(key)) return; // fresh enough or already on its way
+
+      inflight.add(key);
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 8000);
-      const query = `latitude=${CITY.latitude}&longitude=${CITY.longitude}&current=temperature_2m,weather_code`;
+      const query = `latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
 
       fetch(`https://api.open-meteo.com/v1/forecast?${query}`, {
         priority: "low",
@@ -348,18 +425,165 @@
           if (!current || typeof current.temperature_2m !== "number") {
             throw new Error("weather: unexpected response");
           }
-          render(current.temperature_2m, current.weather_code);
-          writeCache(current.temperature_2m, current.weather_code);
+          writeCache(cacheKey, current.temperature_2m, current.weather_code);
+          if (key === currentKey) showWeather(current.temperature_2m, current.weather_code, key);
         })
         .catch(() => {
-          // Offline or the API is down: drop the cell unless a stored value is on screen.
-          if (!box.classList.contains("is-ready")) box.hidden = true;
+          // Offline or the API is down, and nothing is on screen or being said.
+          if (key === currentKey && onScreen === null && messageTimer === 0) showStatus("нет данных");
         })
-        .finally(() => window.clearTimeout(timeout));
+        .finally(() => {
+          inflight.delete(key);
+          window.clearTimeout(timeout);
+        });
     };
 
-    if (document.readyState === "complete") load();
-    else window.addEventListener("load", load, { once: true });
+    let lastCity = defaultCity; // where to return if detecting the position fails
+
+    const readCoords = () => {
+      if (select.value === GEO) {
+        try {
+          const saved = JSON.parse(store.get("weather:geo"));
+          return saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) ? saved : null;
+        } catch (error) {
+          return null;
+        }
+      }
+      return parseCoords(select.value);
+    };
+
+    const loadSelected = () => {
+      const coords = readCoords();
+      if (coords) {
+        requestWeather(coords.lat, coords.lon);
+        return;
+      }
+      const fallback = parseCoords(defaultCity); // nothing is known about this place yet
+      select.value = defaultCity;
+      lastCity = defaultCity;
+      requestWeather(fallback.lat, fallback.lon);
+    };
+
+    let detectId = 0; // a pending detection must not override a later manual choice
+
+    const getPosition = () =>
+      new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("unsupported"));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: 10000,
+          maximumAge: 300000, // a position the browser cached a few minutes ago is good enough
+        });
+      });
+
+    const applyPosition = (coords) => {
+      // ~1 km is plenty for a forecast and gives away less than the raw fix.
+      const here = {
+        lat: Math.round(coords.latitude * 100) / 100,
+        lon: Math.round(coords.longitude * 100) / 100,
+      };
+
+      let nearest = null;
+      let best = NEAR_CITY_KM;
+      cities.forEach((city) => {
+        const distance = distanceKm(here, city);
+        if (distance <= best) {
+          best = distance;
+          nearest = city;
+        }
+      });
+
+      store.set("weather:auto", "1");
+      if (nearest) {
+        store.set("weather:city", nearest.value);
+        select.value = nearest.value;
+        lastCity = nearest.value;
+      } else {
+        store.set("weather:city", GEO);
+        store.set("weather:geo", JSON.stringify(here));
+        select.value = GEO;
+      }
+      loadSelected();
+    };
+
+    /* Explicit choice of "Моя геолокация": the browser shows its own permission prompt. */
+    const detectLocation = () => {
+      const id = ++detectId;
+
+      showStatus("определяю…");
+      getPosition()
+        .then((position) => {
+          if (id === detectId) applyPosition(position.coords);
+        })
+        .catch((error) => {
+          if (id !== detectId) return;
+          select.value = lastCity;
+          loadSelected();
+          const reason =
+            error.message === "unsupported"
+              ? "не поддерживается"
+              : error.code === 1
+              ? "нет доступа"
+              : "не определено";
+          flashStatus(reason);
+        });
+    };
+
+    /* Quiet update for "auto" mode on later visits: the browser is asked only when
+       permission was granted before, so loading a page never shows a prompt. */
+    const refreshLocation = () => {
+      const id = ++detectId;
+      const locate = () =>
+        getPosition()
+          .then((position) => {
+            if (id === detectId) applyPosition(position.coords);
+          })
+          .catch(() => {});
+
+      if (!navigator.permissions || !navigator.permissions.query) {
+        locate();
+        return;
+      }
+      try {
+        navigator.permissions
+          .query({ name: "geolocation" })
+          .then((status) => {
+            if (status.state === "granted") locate();
+          })
+          // Browsers that cannot answer: permission was granted when auto mode was turned on.
+          .catch(locate);
+      } catch (error) {
+        locate();
+      }
+    };
+
+    select.addEventListener("change", () => {
+      window.clearTimeout(messageTimer);
+      messageTimer = 0;
+
+      if (select.value === GEO) {
+        detectLocation();
+        return;
+      }
+      detectId += 1;
+      lastCity = select.value;
+      store.set("weather:auto", "0");
+      store.set("weather:city", select.value);
+      loadSelected();
+    });
+
+    const saved = store.get("weather:city");
+    if (saved && options.some((option) => option.value === saved)) select.value = saved;
+    if (select.value !== GEO) lastCity = select.value;
+
+    const start = () => {
+      loadSelected();
+      if (store.get("weather:auto") === "1") refreshLocation();
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
   };
 
   [initTitles, initHero, initReveal, initGlitch, initRail, initClock, initWeather].forEach(safe);
